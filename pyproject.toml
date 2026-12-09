@@ -1,12 +1,12 @@
 [project]
 name = "autosafety-copilot"
 version = "0.1.0"
-description = "Add your description here"
+description = "Automotive Safety and Security Guidelines chat-copilot"
 readme = "README.md"
 authors = [
     { name = "Swetha-Panthagani", email = "swethapanthagani2338@gmail.com" }
 ]
-requires-python = ">=3.13.3"
+requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.166.0",
     "pydantic-settings>=2.16.4",
@@ -14,11 +14,6 @@ dependencies = [
     "redis>=5",
     "uvicorn[standard]>=0.56.0",
 ]
-
-
-[build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
-build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
