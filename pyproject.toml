@@ -1,0 +1,45 @@
+[project]
+name = "autosafety-copilot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Swetha-Panthagani", email = "swethapanthagani2338@gmail.com" }
+]
+requires-python = ">=3.13.3"
+dependencies = [
+    "fastapi>=0.166.0",
+    "pydantic-settings>=2.16.4",
+    "pymongo>=4.13",
+    "redis>=5",
+    "uvicorn[standard]>=0.56.0",
+]
+
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
