@@ -79,7 +79,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="AutoSafety Copilot",
         description="Cited answers about public automotive safety and cybersecurity regulations.",
-        version="0.5.0",
+        version="1.0.0",
         lifespan=lifespan,
     )
     app.include_router(health.router)
