@@ -53,9 +53,13 @@ class AgentChatEngine(ChatEngine):
         self.graph = build_graph(llm, retriever, cache)
 
     async def generate(
-        self, question: str, history: list[ChatMessage], result: TurnResult
+        self,
+        question: str,
+        history: list[ChatMessage],
+        result: TurnResult,
+        use_cache: bool = True,
     ) -> AsyncIterator[ChatEvent]:
-        state: AgentState = {"question": question, "history": history, "allow_cache": True}
+        state: AgentState = {"question": question, "history": history, "allow_cache": use_cache}
         final: dict[str, Any] = {}
         try:
             async for update in self.graph.astream(state, stream_mode="updates"):
