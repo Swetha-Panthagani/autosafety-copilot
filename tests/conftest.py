@@ -28,6 +28,7 @@ def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> str:
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("EMBEDDER", "hash")
     monkeypatch.setenv("INGESTION_MODE", "background")
+    monkeypatch.setenv("LLM_PROVIDER", "fake")
     get_settings.cache_clear()
     return db_name
 
