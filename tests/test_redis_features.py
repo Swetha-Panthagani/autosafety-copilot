@@ -4,7 +4,9 @@ import pytest
 from httpx import AsyncClient
 from redis.asyncio import Redis
 
+from app.llm.base import ChatMessage
 from app.llm.fake import FakeLLM
+from app.rag.prompts import ANSWER_SYSTEM
 from app.services.cache import normalise_question
 from app.services.rate_limit import RateLimiter
 from tests.conftest import ClientFactory
@@ -21,6 +23,12 @@ def _fake(client: AsyncClient) -> FakeLLM:
     return llm
 
 
+def _answerer_messages(client: AsyncClient) -> list[ChatMessage]:
+    """Messages of the most recent answer-writing LLM call (not router/checker)."""
+    calls = [msgs for system, msgs in _fake(client).calls if system == ANSWER_SYSTEM]
+    return calls[-1]
+
+
 def test_normalise_question() -> None:
     assert normalise_question("  What is  R155?? ") == normalise_question("what is r155")
 
@@ -29,11 +37,12 @@ async def test_repeat_question_is_served_from_cache(client: AsyncClient, tmp_pat
     await upload_and_wait(client, tmp_path)
     q = {"question": "What must the CSMS cover?", "stream": False}
     first = (await client.post("/chat", json=q)).json()
+    calls_after_first = len(_fake(client).calls)
     second = (await client.post("/chat", json=q)).json()  # new session, same question
     assert first["cached"] is False and second["cached"] is True
     assert second["answer"] == first["answer"]
     assert second["citations"] == first["citations"]
-    assert len(_fake(client).calls) == 1  # the LLM ran once
+    assert len(_fake(client).calls) == calls_after_first  # no LLM call at all
 
 
 async def test_new_document_invalidates_cache(client: AsyncClient, tmp_path: Path) -> None:
@@ -51,10 +60,10 @@ async def test_follow_up_uses_history_and_skips_cache(client: AsyncClient, tmp_p
         await client.post("/chat", json={"question": "What must the CSMS cover?", "stream": False})
     ).json()
     sid = first["session_id"]
-    follow = {"question": "What must the CSMS cover?", "session_id": sid, "stream": False}
+    follow = {"question": "Who has to demonstrate it?", "session_id": sid, "stream": False}
     second = (await client.post("/chat", json=follow)).json()
-    assert second["cached"] is False  # has history, so not served from the cache
-    _, messages = _fake(client).calls[-1]
+    assert second["cached"] is False
+    messages = _answerer_messages(client)
     assert messages[0] == {"role": "user", "content": "What must the CSMS cover?"}
     assert messages[1]["role"] == "assistant" and messages[1]["content"] == first["answer"]
 
@@ -68,7 +77,7 @@ async def test_memory_reloads_from_mongo(client: AsyncClient, tmp_path: Path) ->
     await client.post(
         "/chat", json={"question": "and the driver?", "session_id": sid, "stream": False}
     )
-    _, messages = _fake(client).calls[-1]
+    messages = _answerer_messages(client)
     assert messages[0]["content"] == "lane keeping"
     assert await redis.llen(f"session:{sid}:turns") == 2
 
