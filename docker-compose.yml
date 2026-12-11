@@ -25,6 +25,7 @@ services:
   worker:
     # Same image, different command: consumes ingestion jobs from the Redis queue.
     image: autosafety-copilot:local
+    pull_policy: never  # built by the api service, never pulled from a registry
     command: ["arq", "worker.tasks.WorkerSettings"]
     env_file:
       - path: .env
