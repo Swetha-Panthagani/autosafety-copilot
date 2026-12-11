@@ -2,7 +2,7 @@
 
 Cited answers about public automotive safety and cybersecurity regulations.
 
-**Status:** M3 – RAG chat with streaming (SSE), citations, conversation history and feedback.
+**Status:** M4 – Redis answer cache, session memory and rate limiting.
 
 ## Quick start
 

@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-flash-latest"
     llm_max_tokens: int = 16000
 
+    # Redis features.
+    cache_ttl_seconds: int = 24 * 3600
+    session_max_turns: int = 6
+    session_ttl_seconds: int = 24 * 3600
+    rate_limit_per_minute: int = 20
+
     # Ingestion jobs. "queue" sends jobs to the arq worker through Redis.
     # "background" runs them inside the API process (FastAPI BackgroundTasks):
     # handy for tests and for free hosting tiers that have no worker process.
