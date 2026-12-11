@@ -22,7 +22,7 @@ Ask *"What does UN R155 require for a cyber security management system?"* and ge
 - **MongoDB** for documents, chunks, conversations and feedback, with **Atlas Vector Search + Atlas Search** for hybrid retrieval (Reciprocal Rank Fusion).
 - **Redis** for four jobs: answer cache, session memory, sliding-window rate limiting, and the **arq** job queue for document ingestion.
 - **Provider-neutral LLM layer**: Claude (default), Gemini, or an offline fake model for tests.
-- **Quality**: 46 tests at 94% coverage, Ruff, mypy `--strict`, CI that boots the full Docker stack, and a 30-question golden set scored by an LLM-as-a-judge.
+- **Quality**: 48 tests at 94% coverage, Ruff, mypy `--strict`, CI that boots the full Docker stack, and a 30-question golden set scored by an LLM-as-a-judge.
 
 ## Architecture
 

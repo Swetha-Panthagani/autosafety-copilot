@@ -4,11 +4,11 @@ Questions an interviewer is likely to ask about this project, with short answers
 
 ## The 30-second pitch
 
-> AutoSafety Copilot answers questions about public automotive safety and cybersecurity regulations (UN R155, R156, R157, FMVSS 127, NHTSA guidance) with page-level citations. It is an async FastAPI service with a LangGraph pipeline: a router, a hybrid retriever over MongoDB Atlas Vector Search and Atlas Search, an answerer, and a citation checker that rejects answers whose citations don't hold up. Redis handles the answer cache, session memory, rate limiting and the ingestion queue. It runs with one `docker compose up`, has 46 tests at 94% coverage in CI, and a 30-question eval set with an LLM judge.
+> AutoSafety Copilot answers questions about public automotive safety and cybersecurity regulations (UN R155, R156, R157, FMVSS 127, NHTSA guidance) with page-level citations. It is an async FastAPI service with a LangGraph pipeline: a router, a hybrid retriever over MongoDB Atlas Vector Search and Atlas Search, an answerer, and a citation checker that rejects answers whose citations don't hold up. Redis handles the answer cache, session memory, rate limiting and the ingestion queue. It runs with one `docker compose up`, has 48 tests at 94% coverage in CI, and a 30-question eval set with an LLM judge.
 
 ## Resume bullet (pick one)
 
-- Built AutoSafety Copilot, an async FastAPI + LangGraph RAG service over automotive safety regulations, with MongoDB Atlas hybrid search (vector + BM25, RRF), a citation-verifying agent, Redis caching/session memory/rate limiting, arq ingestion workers, SSE streaming, Docker Compose and CI (46 tests, 94% coverage).
+- Built AutoSafety Copilot, an async FastAPI + LangGraph RAG service over automotive safety regulations, with MongoDB Atlas hybrid search (vector + BM25, RRF), a citation-verifying agent, Redis caching/session memory/rate limiting, arq ingestion workers, SSE streaming, Docker Compose and CI (48 tests, 94% coverage).
 - Designed a 4-agent LangGraph pipeline (router, retriever, answerer, citation checker with a bounded retry) that only caches answers whose citations are verified; measured with a 30-question golden set and LLM-as-judge.
 
 Add the cache latency and eval numbers once you have run them (see DEPLOY.md, step 6). Do not quote numbers you have not measured.

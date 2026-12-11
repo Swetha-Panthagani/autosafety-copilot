@@ -208,5 +208,6 @@ A Render blueprint for the API and UI on the free plan, with ingestion in backgr
 | `test_agents.py` | routing, follow-up rewrite, off-topic refusal, source filtering, checker retry, unverified note, status events |
 | `test_providers.py` | Anthropic request shape and refusal handling with a mocked HTTP transport, Gemini message conversion |
 | `test_ui_sse.py` | the UI's SSE parser |
+| `test_mongo_indexes.py` | search-index creation when the api and worker start at the same time |
 
 CI runs ruff, the formatter check, mypy (strict) and pytest with an 80% coverage gate, then builds the Docker images, starts the whole stack, ingests a document and asks a question end to end.
