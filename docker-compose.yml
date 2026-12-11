@@ -38,6 +38,14 @@ services:
       mongo: { condition: service_healthy }
       redis: { condition: service_healthy }
 
+  ui:
+    build: ./ui
+    ports: ["8501:8501"]
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+
   mongo:
     # Atlas Local = MongoDB + the Atlas Search engine, so $vectorSearch works locally.
     # The image ships its own HEALTHCHECK.
