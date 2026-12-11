@@ -100,7 +100,7 @@ async def _collect(events: AsyncIterator[ChatEvent]) -> ChatResponse:
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def chat(body: ChatRequest, engine: ChatEngineDep) -> ChatResponse | EventSourceResponse:
-    events = engine.answer(body.question, body.session_id)
+    events = engine.answer(body.question, body.session_id, use_cache=body.use_cache)
     if not body.stream:
         return await _collect(events)
 
