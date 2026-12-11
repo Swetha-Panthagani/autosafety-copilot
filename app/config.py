@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -43,6 +44,16 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 6
     vector_index_name: str = "chunk_vector_index"
     text_index_name: str = "chunk_text_index"
+
+    # LLM. "anthropic" (Claude) or "gemini" call hosted APIs; "fake" is a
+    # deterministic offline model used by tests and CI.
+    llm_provider: Literal["anthropic", "gemini", "fake"] = "anthropic"
+    anthropic_api_key: SecretStr | None = None  # falls back to the SDK's own env lookup
+    anthropic_model: str = "claude-opus-5-5"
+    anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-flash-latest"
+    llm_max_tokens: int = 16000
 
     # Ingestion jobs. "queue" sends jobs to the arq worker through Redis.
     # "background" runs them inside the API process (FastAPI BackgroundTasks):
