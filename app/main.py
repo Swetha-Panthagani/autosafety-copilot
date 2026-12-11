@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.agents.engine import AgentChatEngine
 from app.api import chat, documents, health
 from app.config import get_settings
 from app.db.mongo import create_mongo_client, ensure_indexes, ensure_search_indexes, get_database
@@ -53,7 +54,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.redis, app.state.db, settings.session_max_turns, settings.session_ttl_seconds
         )
         app.state.rate_limiter = RateLimiter(app.state.redis, settings.rate_limit_per_minute)
-        app.state.chat_engine = ChatEngine(
+        engine_cls = AgentChatEngine if settings.chat_mode == "agents" else ChatEngine
+        app.state.chat_engine = engine_cls(
             app.state.db, app.state.retriever, llm, settings, cache=cache, memory=memory
         )
         if settings.ingestion_mode == "queue":
@@ -77,7 +79,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="AutoSafety Copilot",
         description="Cited answers about public automotive safety and cybersecurity regulations.",
-        version="0.4.0",
+        version="0.5.0",
         lifespan=lifespan,
     )
     app.include_router(health.router)
