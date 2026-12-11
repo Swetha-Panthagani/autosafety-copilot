@@ -13,6 +13,9 @@ class ChatRequest(BaseModel):
         description="Reuse to continue a conversation; omitted = new session.",
     )
     stream: bool = Field(default=True, description="Server-Sent Events when true, JSON otherwise.")
+    use_cache: bool = Field(
+        default=True, description="Set false to bypass the answer cache (used by evals)."
+    )
 
 
 class Citation(BaseModel):
