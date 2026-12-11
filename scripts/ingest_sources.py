@@ -11,6 +11,7 @@ from pathlib import Path
 
 from app.config import get_settings
 from app.db.mongo import create_mongo_client, ensure_indexes, ensure_search_indexes, get_database
+from app.db.redis import create_redis_client
 from app.ingestion.embedder import create_embedder
 from app.ingestion.pipeline import ingest_document, register_document
 from app.ingestion.sources import SOURCES
@@ -62,9 +63,11 @@ async def main(inline: bool) -> None:
 
     if inline:
         embedder = create_embedder(settings)
+        redis = create_redis_client(settings.redis_url)
         for doc_id in doc_ids:
-            n = await ingest_document(db, embedder, settings, doc_id)
+            n = await ingest_document(db, embedder, settings, doc_id, redis)
             print(f"ingested  {doc_id} ({n} chunks)")
+        await redis.aclose()
     else:
         pool = await create_job_pool(settings)
         for doc_id in doc_ids:

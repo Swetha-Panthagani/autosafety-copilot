@@ -11,11 +11,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from redis.asyncio import Redis
+
 from app.config import Settings
 from app.db.mongo import CHUNKS, DOCUMENTS, Database
 from app.ingestion.chunker import Chunk, chunk_pages
 from app.ingestion.embedder import Embedder
 from app.ingestion.parser import parse_file
+from app.services.cache import bump_corpus_version
 
 log = logging.getLogger(__name__)
 
@@ -84,8 +87,17 @@ def _embedding_input(title: str, chunk: Chunk) -> str:
     return f"{header}\n{chunk.text}"
 
 
-async def ingest_document(db: Database, embedder: Embedder, settings: Settings, doc_id: str) -> int:
-    """Parse, chunk, embed and store one document. Returns the number of chunks."""
+async def ingest_document(
+    db: Database,
+    embedder: Embedder,
+    settings: Settings,
+    doc_id: str,
+    redis: Redis | None = None,
+) -> int:
+    """Parse, chunk, embed and store one document. Returns the number of chunks.
+
+    With `redis`, the corpus version is bumped afterwards so cached answers that
+    were computed without this document are no longer served."""
     doc = await db[DOCUMENTS].find_one({"_id": doc_id})
     if doc is None:
         raise LookupError(f"document {doc_id} not found")
@@ -135,6 +147,8 @@ async def ingest_document(db: Database, embedder: Embedder, settings: Settings, 
                 }
             },
         )
+        if redis is not None:
+            await bump_corpus_version(redis)
         log.info("Ingested %s: %d pages, %d chunks", doc["title"], len(pages), len(rows))
         return len(rows)
     except Exception as exc:
