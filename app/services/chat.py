@@ -73,7 +73,9 @@ class ChatEngine:
         self.cache = cache
         self.memory = memory
 
-    async def answer(self, question: str, session_id: str | None) -> AsyncIterator[ChatEvent]:
+    async def answer(
+        self, question: str, session_id: str | None, use_cache: bool = True
+    ) -> AsyncIterator[ChatEvent]:
         started = time.perf_counter()
         turn_id = uuid.uuid4().hex
         session_id = session_id or uuid.uuid4().hex
@@ -82,7 +84,9 @@ class ChatEngine:
         history = await self.memory.history(session_id) if self.memory else []
         result = TurnResult()
 
-        hit = await self.cache.get(question) if self.cache and not history else None
+        hit = None
+        if self.cache and use_cache and not history:
+            hit = await self.cache.get(question)
         if hit is not None:
             # Fast path: a standalone question answered before. No retrieval, no LLM.
             yield StatusEvent("cache_hit")
@@ -95,7 +99,7 @@ class ChatEngine:
             )
             yield TokenEvent(hit.answer)
         else:
-            async for ev in self.generate(question, history, result):
+            async for ev in self.generate(question, history, result, use_cache):
                 yield ev
 
         latency_ms = round((time.perf_counter() - started) * 1000, 1)
@@ -116,7 +120,11 @@ class ChatEngine:
         )
 
     async def generate(
-        self, question: str, history: list[ChatMessage], result: TurnResult
+        self,
+        question: str,
+        history: list[ChatMessage],
+        result: TurnResult,
+        use_cache: bool = True,
     ) -> AsyncIterator[ChatEvent]:
         """Simple RAG: retrieve, then stream one LLM answer."""
         yield StatusEvent("retrieving")
