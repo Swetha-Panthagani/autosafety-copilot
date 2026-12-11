@@ -23,4 +23,5 @@ RUN useradd --create-home appuser && mkdir -p /app/data && chown appuser /app/da
 USER appuser
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Hosting platforms (Render, Railway) pass the port in $PORT; locally it is 8000.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
