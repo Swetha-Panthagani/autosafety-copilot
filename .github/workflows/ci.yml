@@ -42,7 +42,7 @@ jobs:
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Health check
         run: |
-          curl -fsS http://localhost:8000/health | tee health.json
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 3 http://localhost:8000/health | tee health.json
           grep -q '"status":"ok"' health.json
       - name: Logs on failure
         if: failure()
