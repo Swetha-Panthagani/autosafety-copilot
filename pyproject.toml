@@ -14,6 +14,7 @@ dependencies = [
     "fastembed>=0.9.1",
     "google-genai>=3.9.0",
     "httpx>=0.29.0",
+    "langgraph>=1.3.2",
     "numpy>=2.5.5",
     "pydantic-settings>=2.16.4",
     "pymongo>=4.13",
@@ -49,3 +50,9 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+[[tool.mypy.overrides]]
+# LangGraph's add_node overloads can't infer the node input type from our
+# closures; the graph itself is covered by tests.
+module = "app.agents.graph"
+disable_error_code = ["arg-type", "call-overload"]

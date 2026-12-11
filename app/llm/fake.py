@@ -3,8 +3,11 @@
 It never calls the network. In answer mode it copies the start of the first
 source it is given and cites it with that source's label, which is enough to
 test the whole pipeline (retrieval -> prompt -> streaming -> citations -> storage).
+As the router it sends questions containing obviously unrelated words off-topic;
+as the citation checker it approves everything. Tests can pass their own responder.
 """
 
+import json
 import re
 from collections.abc import AsyncIterator, Callable
 
@@ -15,8 +18,20 @@ LABEL_LINE = re.compile(r"^(\[[a-z0-9][a-z0-9\-]*, p\. \d+\])", re.MULTILINE)
 Responder = Callable[[str, list[ChatMessage]], str]
 
 
+OFF_TOPIC_WORDS = ("recipe", "weather", "football", "cricket", "movie", "poem")
+
+
 def default_responder(system: str, messages: list[ChatMessage]) -> str:
-    prompt = messages[-1]["content"]
+    last = messages[-1]["content"]
+    if system.startswith("TASK: ROUTE"):
+        question = last.rsplit("New question:", 1)[-1].strip()
+        off_topic = any(word in question.lower() for word in OFF_TOPIC_WORDS)
+        route = "off_topic" if off_topic else "regulation_lookup"
+        return json.dumps({"route": route, "standalone_question": question})
+    if system.startswith("TASK: VERIFY"):
+        return json.dumps({"supported": True, "unsupported_claims": []})
+    # On a retry the last message is the checker's feedback, so look back for the sources.
+    prompt = next((m["content"] for m in reversed(messages) if LABEL_LINE.search(m["content"])), "")
     match = LABEL_LINE.search(prompt)
     if match is None:
         return "I could not find this in the provided sources."
