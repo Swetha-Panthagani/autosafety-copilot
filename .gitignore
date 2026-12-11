@@ -17,3 +17,6 @@ evals/results/
 .vscode/
 .idea/
 .DS_Store
+
+# Redis snapshots from local runs
+dump.rdb
