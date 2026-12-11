@@ -2,7 +2,7 @@
 
 Cited answers about public automotive safety and cybersecurity regulations.
 
-**Status:** M5 – LangGraph agents: router, retriever, answerer and citation checker.
+**Status:** M6 – 45 tests (94% coverage) and a 30-question eval set with LLM-as-a-judge.
 
 ## Quick start
 

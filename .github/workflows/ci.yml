@@ -28,9 +28,9 @@ jobs:
       - name: Format
         run: uv run ruff format --check .
       - name: Type check
-        run: uv run mypy app
-      - name: Tests
-        run: uv run pytest -v
+        run: uv run mypy app worker scripts evals
+      - name: Tests (with coverage gate)
+        run: uv run pytest -v --cov --cov-report=term --cov-fail-under=80
 
   docker:
     # Builds the image and boots the full stack (api + Atlas Local + Redis),
@@ -64,6 +64,11 @@ jobs:
           grep -q '"citations":\[{' chat.json
           curl -fsS -N -X POST http://localhost:8000/chat -H 'content-type: application/json' \
                -d '{"question": "What is a triggering condition?"}' | grep -q "event: done"
+      - uses: astral-sh/setup-uv@v6
+      - name: Eval runner smoke test (fake LLM, no judge)
+        run: |
+          uv sync --frozen
+          uv run python -m evals.run_evals --no-judge --limit 6
       - name: Logs on failure
         if: failure()
         run: docker compose logs

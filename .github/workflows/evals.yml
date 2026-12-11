@@ -1,0 +1,47 @@
+name: Evals (on demand)
+
+# Runs the 30-question golden set against the real stack with a real LLM.
+# Needs the repository secret ANTHROPIC_API_KEY (Settings -> Secrets -> Actions).
+# Start it from the Actions tab -> "Evals (on demand)" -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of questions (empty = all 30)"
+        required: false
+        default: ""
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Start stack
+        run: |
+          printf "LLM_PROVIDER=anthropic\nANTHROPIC_API_KEY=%s\nRATE_LIMIT_PER_MINUTE=1000\n" "$ANTHROPIC_API_KEY" > .env
+          docker compose up -d --build --wait --wait-timeout 600
+      - name: Download and ingest sources
+        run: |
+          docker compose exec -T api python -m scripts.download_sources || true
+          docker compose exec -T api python -m scripts.ingest_sources --inline
+      - name: Run evals
+        run: |
+          uv sync --frozen
+          LIMIT="${{ github.event.inputs.limit }}"
+          uv run python -m evals.run_evals ${LIMIT:+--limit $LIMIT}
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: evals/results/
+      - name: Summary
+        if: always()
+        run: cat evals/results/latest.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
