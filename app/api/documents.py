@@ -23,6 +23,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from redis.asyncio import Redis
 
 from app.config import Settings
 from app.db.mongo import DOCUMENTS, Database
@@ -41,9 +42,11 @@ def _to_out(doc: dict[str, Any]) -> DocumentOut:
     return DocumentOut(id=str(doc["_id"]), **{k: v for k, v in doc.items() if k != "_id"})
 
 
-async def _run_inline(db: Database, embedder: Embedder, settings: Settings, doc_id: str) -> None:
+async def _run_inline(
+    db: Database, embedder: Embedder, settings: Settings, doc_id: str, redis: Redis
+) -> None:
     try:
-        await ingest_document(db, embedder, settings, doc_id)
+        await ingest_document(db, embedder, settings, doc_id, redis)
     except Exception:
         log.exception("background ingestion failed for %s", doc_id)
 
@@ -83,7 +86,9 @@ async def upload_document(
     if settings.ingestion_mode == "queue" and job_pool is not None:
         await enqueue_ingestion(job_pool, doc_id)
     else:
-        background.add_task(_run_inline, db, request.app.state.embedder, settings, doc_id)
+        background.add_task(
+            _run_inline, db, request.app.state.embedder, settings, doc_id, request.app.state.redis
+        )
 
     doc = await db[DOCUMENTS].find_one({"_id": doc_id})
     assert doc is not None

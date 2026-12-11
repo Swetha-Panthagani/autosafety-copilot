@@ -1,6 +1,7 @@
-"""M3 chat engine: retrieve -> prompt -> stream the answer -> map citations -> store.
+"""Chat engine: cache -> memory -> retrieve -> prompt -> stream -> citations -> store.
 
 This is the "simple RAG" version: one retrieval and one LLM call per question.
+Redis adds an answer cache, short-term session memory (M4).
 """
 
 import time
@@ -16,6 +17,7 @@ from app.rag.context import extract_citations, format_context
 from app.rag.prompts import ANSWER_SYSTEM, NO_SOURCES_ANSWER, build_user_message
 from app.retrieval.search import Retriever
 from app.schemas.chat import Citation
+from app.services.cache import AnswerCache, CachedAnswer
 from app.services.events import (
     ChatEvent,
     CitationsEvent,
@@ -25,22 +27,56 @@ from app.services.events import (
     StatusEvent,
     TokenEvent,
 )
+from app.services.memory import SessionMemory
 
 
 class ChatEngine:
     def __init__(
-        self, db: Database, retriever: Retriever, llm: LLMProvider, settings: Settings
+        self,
+        db: Database,
+        retriever: Retriever,
+        llm: LLMProvider,
+        settings: Settings,
+        cache: AnswerCache | None = None,
+        memory: SessionMemory | None = None,
     ) -> None:
         self.db = db
         self.retriever = retriever
         self.llm = llm
         self.settings = settings
+        self.cache = cache
+        self.memory = memory
 
     async def answer(self, question: str, session_id: str | None) -> AsyncIterator[ChatEvent]:
         started = time.perf_counter()
         turn_id = uuid.uuid4().hex
         session_id = session_id or uuid.uuid4().hex
         yield MetaEvent(turn_id=turn_id, session_id=session_id)
+
+        history = await self.memory.history(session_id) if self.memory else []
+        if not history and self.cache:
+            hit = await self.cache.get(question)
+            if hit is not None:
+                yield StatusEvent("cache_hit")
+                yield TokenEvent(hit.answer)
+                yield CitationsEvent(hit.citations)
+                latency_ms = round((time.perf_counter() - started) * 1000, 1)
+                await self._store_turn(
+                    turn_id=turn_id,
+                    session_id=session_id,
+                    question=question,
+                    answer=hit.answer,
+                    citations=hit.citations,
+                    chunk_ids=[c.chunk_id for c in hit.citations],
+                    usage=LLMUsage(),
+                    latency_ms=latency_ms,
+                    error=None,
+                    cached=True,
+                )
+                if self.memory:
+                    await self.memory.append(session_id, question, hit.answer)
+                yield DoneEvent(latency_ms, 0, 0, cached=True)
+                return
 
         yield StatusEvent("retrieving")
         chunks = await self.retriever.search(question)
@@ -56,7 +92,7 @@ class ChatEngine:
             user_msg = build_user_message(question, format_context(chunks))
             try:
                 async for item in self.llm.stream(
-                    ANSWER_SYSTEM, [{"role": "user", "content": user_msg}]
+                    ANSWER_SYSTEM, [*history, {"role": "user", "content": user_msg}]
                 ):
                     if isinstance(item, LLMUsage):
                         usage = item
@@ -83,6 +119,11 @@ class ChatEngine:
         if error:
             yield ErrorEvent(error)
             return
+        if self.memory:
+            await self.memory.append(session_id, question, answer)
+        # Cache only grounded answers to standalone questions (see services/cache.py).
+        if self.cache and not history and citations:
+            await self.cache.set(question, CachedAnswer(answer, citations))
         yield CitationsEvent(citations)
         yield DoneEvent(latency_ms, usage.input_tokens, usage.output_tokens, cached=False)
 

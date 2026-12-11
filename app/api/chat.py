@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from app.db.mongo import CONVERSATIONS, FEEDBACK
@@ -47,6 +47,23 @@ def get_chat_engine(request: Request) -> ChatEngine:
 ChatEngineDep = Annotated[ChatEngine, Depends(get_chat_engine)]
 
 
+async def enforce_rate_limit(request: Request, response: Response) -> None:
+    """Per-client sliding-window limit. The client is the X-User-Id header if sent,
+    otherwise the caller's IP address."""
+    limiter = request.app.state.rate_limiter
+    client_id = request.headers.get("x-user-id") or (
+        request.client.host if request.client else "anonymous"
+    )
+    result = await limiter.hit(client_id)
+    if not result.allowed:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Rate limit exceeded",
+            headers={"Retry-After": str(result.retry_after_seconds)},
+        )
+    response.headers["X-RateLimit-Remaining"] = str(result.remaining)
+
+
 async def _collect(events: AsyncIterator[ChatEvent]) -> ChatResponse:
     turn_id = session_id = ""
     parts: list[str] = []
@@ -79,7 +96,8 @@ async def _collect(events: AsyncIterator[ChatEvent]) -> ChatResponse:
 @router.post(
     "/chat",
     response_model=ChatResponse,
-    responses={200: {"content": {"text/event-stream": {}}}},
+    responses={200: {"content": {"text/event-stream": {}}}, 429: {"description": "Rate limited"}},
+    dependencies=[Depends(enforce_rate_limit)],
 )
 async def chat(body: ChatRequest, engine: ChatEngineDep) -> ChatResponse | EventSourceResponse:
     events = engine.answer(body.question, body.session_id)
