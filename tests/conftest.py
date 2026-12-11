@@ -33,6 +33,17 @@ def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> str:
     return db_name
 
 
+@pytest.fixture(autouse=True)
+async def clean_redis(isolated_env: str) -> AsyncIterator[None]:
+    """Tests share Redis DB 15; start every test from an empty database."""
+    from redis.asyncio import Redis
+
+    redis = Redis.from_url(f"{BASE_REDIS_URL}/15")
+    await redis.flushdb()
+    yield
+    await redis.aclose()
+
+
 @pytest.fixture
 def settings(isolated_env: str) -> Settings:
     return get_settings()
