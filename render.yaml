@@ -1,0 +1,33 @@
+# Render Blueprint: one-click deploy of the API and the UI on Render's free plan.
+# See docs/DEPLOY.md for the full walkthrough (MongoDB Atlas + Upstash Redis).
+services:
+  - type: web
+    name: autosafety-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MONGO_URI          # MongoDB Atlas connection string (M0 free cluster)
+        sync: false
+      - key: REDIS_URL          # Upstash Redis URL, starts with rediss://
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: anthropic
+      # The free plan has no background workers, so ingestion runs in the API process.
+      - key: INGESTION_MODE
+        value: background
+      - key: DATA_DIR
+        value: /app/data
+
+  - type: web
+    name: autosafety-ui
+    runtime: docker
+    dockerContext: ./ui
+    dockerfilePath: ./ui/Dockerfile
+    plan: free
+    envVars:
+      - key: API_URL            # the public URL of autosafety-api, e.g. https://autosafety-api.onrender.com
+        sync: false
