@@ -34,7 +34,10 @@ async def shutdown(ctx: Ctx) -> None:
 
 
 async def ingest_document(ctx: Ctx, doc_id: str) -> dict[str, Any]:
-    n_chunks = await run_ingestion(ctx["db"], ctx["embedder"], ctx["settings"], doc_id)
+    # arq puts its own Redis connection in ctx["redis"]; reuse it to bump the corpus version.
+    n_chunks = await run_ingestion(
+        ctx["db"], ctx["embedder"], ctx["settings"], doc_id, redis=ctx["redis"]
+    )
     return {"doc_id": doc_id, "chunks": n_chunks}
 
 
