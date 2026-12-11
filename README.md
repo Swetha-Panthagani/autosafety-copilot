@@ -2,7 +2,7 @@
 
 Cited answers about public automotive safety and cybersecurity regulations.
 
-**Status:** M1 – project skeleton (FastAPI, MongoDB, Redis, Docker, CI).
+**Status:** M2 – ingestion pipeline (download, parse, chunk, embed, queue, hybrid search).
 
 ## Quick start
 
