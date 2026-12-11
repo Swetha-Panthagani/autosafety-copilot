@@ -2,7 +2,7 @@
 
 Cited answers about public automotive safety and cybersecurity regulations.
 
-**Status:** M4 – Redis answer cache, session memory and rate limiting.
+**Status:** M5 – LangGraph agents: router, retriever, answerer and citation checker.
 
 ## Quick start
 

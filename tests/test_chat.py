@@ -96,7 +96,10 @@ async def test_llm_error_reported(client: AsyncClient, tmp_path: Path) -> None:
     def boom(system: str, messages: object) -> str:
         raise LLMError("provider down")
 
-    app = client._transport.app  # type: ignore[attr-defined]
-    app.state.chat_engine.llm = FakeLLM(boom)
+    from app.agents.graph import build_graph
+
+    engine = client._transport.app.state.chat_engine  # type: ignore[attr-defined]
+    engine.llm = FakeLLM(boom)
+    engine.graph = build_graph(engine.llm, engine.retriever, engine.cache)
     resp = await client.post("/chat", json={"question": "lane keeping", "stream": False})
     assert resp.status_code == 502
