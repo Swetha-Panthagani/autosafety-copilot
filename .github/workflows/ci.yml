@@ -40,6 +40,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure (hash embedder, no model download in CI)
         run: printf "EMBEDDER=hash\nLLM_PROVIDER=fake\n" > .env
+      - name: Pull images (retried; Docker Hub sometimes times out)
+        run: |
+          for i in 1 2 3 4 5; do docker compose pull --quiet mongo redis && break; sleep $((i * 20)); done
       - name: Start stack
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Health check
