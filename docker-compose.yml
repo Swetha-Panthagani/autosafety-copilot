@@ -1,13 +1,17 @@
 services:
   api:
     build: .
+    image: autosafety-copilot:local
     ports: ["8000:8000"]
     env_file:
       - path: .env
         required: false
-    environment:
+    environment: &app-env
       MONGO_URI: mongodb://mongo:27017/?directConnection=true
       REDIS_URL: redis://redis:6379/0
+      DATA_DIR: /app/data
+    volumes:
+      - app_data:/app/data
     depends_on:
       mongo: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -17,6 +21,21 @@ services:
       timeout: 5s
       retries: 12
       start_period: 10s
+
+  worker:
+    # Same image, different command: consumes ingestion jobs from the Redis queue.
+    image: autosafety-copilot:local
+    command: ["arq", "worker.tasks.WorkerSettings"]
+    env_file:
+      - path: .env
+        required: false
+    environment: *app-env
+    volumes:
+      - app_data:/app/data
+    depends_on:
+      api: { condition: service_started }
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
 
   mongo:
     # Atlas Local = MongoDB + the Atlas Search engine, so $vectorSearch works locally.
@@ -37,5 +56,6 @@ services:
       retries: 10
 
 volumes:
+  app_data:
   mongo_data:
   mongo_config:

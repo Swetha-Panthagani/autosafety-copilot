@@ -14,9 +14,12 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY app ./app
+COPY worker ./worker
+COPY scripts ./scripts
+COPY docs/knowledge ./docs/knowledge
 
-# Run as a non-root user.
-RUN useradd --create-home appuser
+# Run as a non-root user that owns the data directory (uploads, sources, model cache).
+RUN useradd --create-home appuser && mkdir -p /app/data && chown appuser /app/data
 USER appuser
 
 EXPOSE 8000
