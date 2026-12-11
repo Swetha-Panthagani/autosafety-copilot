@@ -5,6 +5,8 @@ validated by Pydantic. Nothing else in the code reads `os.environ` directly.
 """
 
 from functools import lru_cache
+from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,6 +25,30 @@ class Settings(BaseSettings):
 
     # Health checks give each dependency this long to answer before reporting it down.
     health_timeout_seconds: float = 2.0
+
+    # Where downloaded sources and uploaded files live (shared by api and worker).
+    data_dir: Path = Path("data")
+
+    # Embeddings. "fastembed" runs a small local ONNX model (no API key, no GPU).
+    # "hash" is a deterministic, dependency-free embedder used in tests and CI.
+    embedder: Literal["fastembed", "hash"] = "fastembed"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dim: int = 384
+
+    # Chunking. ~600 words is roughly 800 tokens of regulation text.
+    chunk_size_words: int = 600
+    chunk_overlap_words: int = 80
+
+    # Retrieval.
+    retrieval_top_k: int = 6
+    vector_index_name: str = "chunk_vector_index"
+    text_index_name: str = "chunk_text_index"
+
+    # Ingestion jobs. "queue" sends jobs to the arq worker through Redis.
+    # "background" runs them inside the API process (FastAPI BackgroundTasks):
+    # handy for tests and for free hosting tiers that have no worker process.
+    ingestion_mode: Literal["queue", "background"] = "queue"
+    max_upload_mb: int = 50
 
 
 @lru_cache

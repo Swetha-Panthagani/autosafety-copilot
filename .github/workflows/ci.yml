@@ -38,12 +38,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Configure (hash embedder, no model download in CI)
+        run: printf "EMBEDDER=hash\n" > .env
       - name: Start stack
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Health check
         run: |
           curl -fsS --retry 10 --retry-all-errors --retry-delay 3 http://localhost:8000/health | tee health.json
           grep -q '"status":"ok"' health.json
+      - name: Ingest a document through the queue and worker
+        run: |
+          id=$(curl -fsS -F "file=@docs/knowledge/sotif_concepts.md" http://localhost:8000/documents \
+               | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])")
+          for i in $(seq 1 30); do
+            st=$(curl -fsS http://localhost:8000/documents/$id \
+                 | python3 -c "import sys, json; print(json.load(sys.stdin)['status'])")
+            echo "status: $st"; [ "$st" = ready ] && break; sleep 2
+          done
+          test "$st" = ready
+          curl -fsS "http://localhost:8000/search?q=triggering%20condition" | grep -qi "triggering"
       - name: Logs on failure
         if: failure()
         run: docker compose logs
