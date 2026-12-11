@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-flash-latest"
     llm_max_tokens: int = 16000
 
+    # "agents" = LangGraph router/retriever/answerer/citation-checker graph (M5).
+    # "simple" = one retrieval + one streamed LLM call (M3); useful as an eval baseline.
+    chat_mode: Literal["agents", "simple"] = "agents"
+
     # Redis features.
     cache_ttl_seconds: int = 24 * 3600
     session_max_turns: int = 6
