@@ -16,7 +16,7 @@ from typing import Any
 
 from pymongo import ASCENDING, DESCENDING, TEXT, AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
-from pymongo.errors import OperationFailure
+from pymongo.errors import CollectionInvalid, OperationFailure
 from pymongo.operations import SearchIndexModel
 
 from app.config import Settings
@@ -71,7 +71,10 @@ async def ensure_search_indexes(db: Database, settings: Settings) -> bool:
     cosine similarity plus the classic $text index.
     """
     if CHUNKS not in await db.list_collection_names():
-        await db.create_collection(CHUNKS)
+        try:
+            await db.create_collection(CHUNKS)
+        except CollectionInvalid:
+            pass  # the api and the worker start together; the other one created it first
     chunks = db[CHUNKS]
     try:
         cursor = await chunks.list_search_indexes()
@@ -119,6 +122,14 @@ async def ensure_search_indexes(db: Database, settings: Settings) -> bool:
             )
         )
     if wanted:
-        await chunks.create_search_indexes(wanted)
+        try:
+            await chunks.create_search_indexes(wanted)
+        except OperationFailure as exc:
+            # The api and the worker both run this at startup. If the other process
+            # created the indexes a moment earlier, Atlas rejects the duplicate names.
+            if "duplicate index name" not in str(exc) and "already exists" not in str(exc):
+                raise
+            log.info("Search indexes were created concurrently by another process")
+            return True
         log.info("Created search indexes: %s", [m.document["name"] for m in wanted])
     return True
