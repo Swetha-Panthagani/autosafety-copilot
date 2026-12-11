@@ -8,7 +8,7 @@ The project was built in seven milestones, one branch and pull request each. The
 |---|---|---|
 | M1 | `feat/m1-skeleton` | FastAPI skeleton, config, Mongo + Redis clients, `/health`, Docker, CI |
 | M2 | `feat/m2-ingestion` | PDF parsing, chunking, embeddings, arq worker, document APIs |
-| M3 | `feat/m3-rag` | Hybrid retrieval, LLM providers, cited answers, SSE streaming |
+| M3 | `feat/m3-rag-chat` | Hybrid retrieval, LLM providers, cited answers, SSE streaming |
 | M4 | `feat/m4-redis` | Answer cache, session memory, rate limiting, conversation history, feedback |
 | M5 | `feat/m5-agents` | LangGraph router / retriever / answerer / citation checker |
 | M6 | `feat/m6-evals` | Golden set, eval runner, LLM judge, eval workflow |
