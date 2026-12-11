@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure (hash embedder, no model download in CI)
-        run: printf "EMBEDDER=hash\n" > .env
+        run: printf "EMBEDDER=hash\nLLM_PROVIDER=fake\n" > .env
       - name: Start stack
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Health check
@@ -57,6 +57,13 @@ jobs:
           done
           test "$st" = ready
           curl -fsS "http://localhost:8000/search?q=triggering%20condition" | grep -qi "triggering"
+      - name: Ask a question (JSON and SSE)
+        run: |
+          curl -fsS -X POST http://localhost:8000/chat -H 'content-type: application/json' \
+               -d '{"question": "What is a triggering condition?", "stream": false}' | tee chat.json
+          grep -q '"citations":\[{' chat.json
+          curl -fsS -N -X POST http://localhost:8000/chat -H 'content-type: application/json' \
+               -d '{"question": "What is a triggering condition?"}' | grep -q "event: done"
       - name: Logs on failure
         if: failure()
         run: docker compose logs

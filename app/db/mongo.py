@@ -7,8 +7,8 @@ Collections
 -----------
 documents      one row per source file, with its ingestion status
 chunks         text chunks with page/section metadata and an embedding vector
-conversations  one row per chat session, with every turn (added in M3)
-feedback       thumbs up/down on answers (added in M3)
+conversations  one row per chat turn (question, answer, citations, latency, tokens)
+feedback       thumbs up/down on answers
 """
 
 import logging
@@ -58,8 +58,9 @@ async def ensure_indexes(db: Database) -> None:
         name="chunk_text_fallback",
         weights={"section": 3, "title": 2, "text": 1},
     )
-    await db[CONVERSATIONS].create_index([("updated_at", DESCENDING)])
-    await db[FEEDBACK].create_index([("conversation_id", ASCENDING)])
+    await db[CONVERSATIONS].create_index([("session_id", ASCENDING), ("created_at", ASCENDING)])
+    await db[CONVERSATIONS].create_index([("created_at", DESCENDING)])
+    await db[FEEDBACK].create_index([("turn_id", ASCENDING)])
 
 
 async def ensure_search_indexes(db: Database, settings: Settings) -> bool:

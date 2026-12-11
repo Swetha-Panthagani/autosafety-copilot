@@ -10,15 +10,7 @@ from app.ingestion.parser import parse_file
 from app.ingestion.pipeline import ingest_document, register_document
 from app.retrieval.search import Retriever, reciprocal_rank_fusion
 from tests.conftest import make_pdf
-
-PAGES = [
-    "Cyber security management system. The manufacturer shall demonstrate that its "
-    "CSMS covers the development, production and post-production phases.",
-    "Software update management. Updates delivered over the air shall be protected "
-    "against manipulation and the vehicle shall remain safe during the update.",
-    "Automated lane keeping. The system shall keep the vehicle within its lane and "
-    "hand control back to the driver with a transition demand.",
-]
+from tests.helpers import REG_PAGES as PAGES
 
 
 def test_parse_pdf_pages(tmp_path: Path) -> None:
