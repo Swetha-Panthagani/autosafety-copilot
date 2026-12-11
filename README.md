@@ -2,7 +2,7 @@
 
 Cited answers about public automotive safety and cybersecurity regulations.
 
-**Status:** M2 – ingestion pipeline (download, parse, chunk, embed, queue, hybrid search).
+**Status:** M3 – RAG chat with streaming (SSE), citations, conversation history and feedback.
 
 ## Quick start
 
